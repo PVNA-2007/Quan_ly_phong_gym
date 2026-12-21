@@ -2,8 +2,7 @@
 #include <ctime>
 #include <iomanip>
 #include <iostream>
-#include <utility>
-#include "nhap.h"            //  docChuoi
+#include <utility>           //  docChuoi
 using namespace std;
 
 // ---------- LOP HUAN LUYEN VIEN ----------
