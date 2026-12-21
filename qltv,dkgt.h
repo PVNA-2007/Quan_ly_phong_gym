@@ -3,18 +3,7 @@
 
 #include <string>
 #include <vector>
-
-// ======================= Lớp Ngay =======================
-class Ngay {
-private:
-    int ngay, thang, nam;
-
-    static bool namNhuan(int y);
-    static int soNgayTrongThang(int m, int y);
-public:
-    Ngay(int d = 1, int m = 1, int y = 2026);
-    void xuat() const;
-};
+#include "Ngay_hoivien.h"
 
 // ======================= Issue 1: GoiTap =======================
 class GoiTap {
