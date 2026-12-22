@@ -20,6 +20,7 @@ public:
     virtual int giaGoi() const = 0;
     virtual std::string quyenLoi() const = 0;
     virtual std::string choPhepDungDichVu() const = 0;
+    bool choPhepDungDichVu(const std::string& dichVu) const;
     virtual std::string tenGoi() const = 0;
 
     const std::string& getIdUser() const { return idUser; }
