@@ -6,27 +6,6 @@
 #include <stdexcept>
 #include <utility>
 using namespace std;
-
-// ======================= Ngay =======================
-bool Ngay::namNhuan(int y) {
-    return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
-}
-
-int Ngay::soNgayTrongThang(int m, int y) {
-    static const int n[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    return (m == 2 && namNhuan(y)) ? 29 : n[m - 1];
-}
-
-Ngay::Ngay(int d, int m, int y) : ngay(d), thang(m), nam(y) {
-    if (y < 1 || m < 1 || m > 12 || d < 1 || d > soNgayTrongThang(m, y))
-        throw invalid_argument("Ngay thang nam khong hop le");
-}
-
-void Ngay::xuat() const {
-    cout << setfill('0') << setw(2) << ngay << "/" << setw(2) << thang
-         << "/" << nam << setfill(' ');
-}
-
 // ======================= GoiTap =======================
 GoiTap::GoiTap(string id, string ten, string maGT, Ngay ngay, bool sv)
     : idUser(move(id)), tenNguoiDangKi(move(ten)), maGioiThieu(move(maGT)),
