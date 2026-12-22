@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "qltv,dkgt.h"          
+#include "qltv_dkgt.h"          
 #include "Ngay_HoiVien.h"    // (Ngay, HoiVien, nhapNgay)
 
 // ---------- LOP HUAN LUYEN VIEN ----------
