@@ -21,6 +21,14 @@ void GoiTap::xuat() const {
          << "\n   Quyen loi : " << quyenLoi()
          << "\n   Dich vu   : " << choPhepDungDichVu() << "\n";
 }
+bool GoiTap::choPhepDungDichVu(const string& dichVu) const {
+    vector<string> tim = tachTu(dichVu);
+    istringstream ds(choPhepDungDichVu());
+    string muc;
+    while (getline(ds, muc, ','))
+        if (chuaDayTu(tachTu(muc), tim)) return true;
+    return false;
+}
 
 // ======================= GoiThang =======================
 int GoiThang::giaGoi() const { return 500000; }
@@ -97,31 +105,4 @@ long long tinhTongDoanhThu(const vector<const GoiTap*>& dsGoi, int uuDaiGioiHan)
         tong += quyTac.apDung(g->giaGoi());
     }
     return tong;
-}
-
-// ======================= main =======================
-int main() {
-    try {
-        vector<unique_ptr<GoiTap>> ds;
-        ds.push_back(make_unique<GoiThang>("U001", "Nguyen Van A", "", Ngay(1, 12, 2026), true));
-        ds.push_back(make_unique<GoiNam>("U002", "Tran Thi B", "U001", Ngay(5, 12, 2026)));
-        ds.push_back(make_unique<GoiNamVIP>("U003", "Le Van C", "U001", Ngay(10, 12, 2026)));
-        ds.push_back(make_unique<GoiTheoBuoi>("U004", "Pham Thi D", "U002", Ngay(15, 12, 2026), 10, true));
-
-        cout << "=== DANH SACH GOI TAP ===\n";
-        vector<const GoiTap*> dsView;
-        dsView.reserve(ds.size());
-        for (const auto& g : ds) {
-            g->xuat();
-            cout << "\n";
-            dsView.push_back(g.get());
-        }
-
-        long long doanhThu = tinhTongDoanhThu(dsView, 20000);
-        cout << "=== TONG DOANH THU (sau giam gia): " << doanhThu << " VND ===\n";
-    } catch (const exception& e) {
-        cerr << "Loi: " << e.what() << "\n";
-        return 1;
-    }
-    return 0;
 }
