@@ -238,8 +238,8 @@ void chucNangDatLichHLV(PhongGym& gym) {
     cout << "Danh sach HLV:\n";
     gym.hlv().hienThiTatCa();
 
-    string idUser = docChuoi("Ma hoi vien (IDUSER): ");
-    string idHLV = docChuoi("Ma HLV (IDHLV): ");
+    string idUser = docChuoi(12,"Ma hoi vien (IDUSER): ");
+    string idHLV = docChuoi(12,"Ma HLV (IDHLV): ");
 
     Ngay ngay;
     // nhapNgay tu bao loi neu sai dinh dang hoac ngay khong ton tai (vd 30/02)
