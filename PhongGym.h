@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 #include <vector>
-#include "qltv,dkgt.h"          
+#include "qltv_dkgt.h"          
 #include "Ngay_HoiVien.h"    // (Ngay, HoiVien, nhapNgay)
 
 // ---------- LOP HUAN LUYEN VIEN ----------
@@ -124,7 +124,6 @@ public:
     std::vector<const HoiVien*> danhSachSapHetHan(const Ngay& homNay) const;
 };
 
-// ---------- CHUC NANG: DAT LICH HLV VA HOI VIEN SAP HET HAN ----------
-void chucNangDatLichHLV(PhongGym& gym);                                   // Menu 4
+// ---------- CHUC NANG: HOI VIEN SAP HET HAN ----------
 void chucNangHoiVienSapHetHan(const PhongGym& gym, const Ngay& homNay);   // Menu 6
 Ngay ngayHeThong();                                                       // ngay hien tai cua may
