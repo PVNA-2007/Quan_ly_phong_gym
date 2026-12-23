@@ -1,4 +1,5 @@
 #include "PhongGym.h"
+#include "nhap.h"
 #include <ctime>
 #include <iomanip>
 #include <iostream>
@@ -113,7 +114,7 @@ string kiemTraGoiConHan(const HoiVien& hv, const Ngay& ngayTap) {
 string kiemTraGoiCoHLV(const GoiTap* goi, const string& tenGoi) {
     if (goi == nullptr) return "Khong tim thay thong tin goi '" + tenGoi + "'";
     // Moi loai goi tu tra loi (ham ao), khong can if kiem tra loai goi
-    if (!goi->choPhepDungDichVu("HLV"))
+    if (goi->choPhepDungDichVu().find("HLV") == std::string::npos)
         return "Goi '" + tenGoi + "' khong co huan luyen vien ca nhan";
     return "";
 }
@@ -238,8 +239,8 @@ void chucNangDatLichHLV(PhongGym& gym) {
     cout << "Danh sach HLV:\n";
     gym.hlv().hienThiTatCa();
 
-    string idUser = docChuoi(12,"Ma hoi vien (IDUSER): ");
-    string idHLV = docChuoi(12,"Ma HLV (IDHLV): ");
+    string idUser = nhap::docChuoi(12,"Ma hoi vien (IDUSER): ");
+    string idHLV = nhap::docChuoi(12,"Ma HLV (IDHLV): ");
 
     Ngay ngay;
     // nhapNgay tu bao loi neu sai dinh dang hoac ngay khong ton tai (vd 30/02)
