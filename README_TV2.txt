@@ -2,14 +2,14 @@ PHAN TV2 - NGUYEN NHU QUYNH
 ===========================
 
 Tep:
-- TV2.h: khai bao lop Ngay, HoiVien, HoiVienThuong, HoiVienThanThiet
+- Ngay_HoiVien.h: khai bao lop Ngay, HoiVien, HoiVienThuong, HoiVienThanThiet
         va cac ham dung chung.
-- TV2.cpp: cai dat day du cac ham.
+- Ngay_HoiVien.cpp: cai dat day du cac ham.
 
 Yeu cau bien dich:
 - C++14 tro len (khuyen nghi C++17).
-- Them TV2.cpp vao danh sach tep bien dich cua project.
-- Tep main.cpp can #include "TV2.h".
+- Them Ngay_HoiVien.cpp vao danh sach tep bien dich cua project.
+- Tep main.cpp can #include "Ngay_HoiVien.h".
 
 API de TV1/nhom ghep code:
 1) Ngay:
@@ -38,4 +38,4 @@ Luu y quan trong:
 - TV2 khong tu tao lop GoiTap hay GoiFactory vi do la nhiem vu TV3/TV4.
 
 Lenh bien dich thu:
-g++ -std=c++17 main.cpp TV2.cpp -o chuongtrinh
+g++ -std=c++17 *.cpp -o chuongtrinh
