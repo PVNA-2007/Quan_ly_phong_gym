@@ -2,7 +2,7 @@
 #include <ctime>
 #include <iomanip>
 #include <iostream>
-#include <utility>           //  docChuoi
+#include <utility>           // swap, move
 using namespace std;
 
 // ---------- LOP HUAN LUYEN VIEN ----------
@@ -113,7 +113,7 @@ string kiemTraGoiConHan(const HoiVien& hv, const Ngay& ngayTap) {
 string kiemTraGoiCoHLV(const GoiTap* goi, const string& tenGoi) {
     if (goi == nullptr) return "Khong tim thay thong tin goi '" + tenGoi + "'";
     // Moi loai goi tu tra loi (ham ao), khong can if kiem tra loai goi
-    if (!goi->choPhepDungDichVu("HLV"))
+    if (!goi->choPhepDungDichVu(DichVu::HLV))
         return "Goi '" + tenGoi + "' khong co huan luyen vien ca nhan";
     return "";
 }
@@ -231,26 +231,6 @@ Ngay ngayHeThong() {
     time_t t = time(nullptr);
     tm* p = localtime(&t);
     return Ngay(p->tm_mday, p->tm_mon + 1, p->tm_year + 1900);
-}
-
-// Menu 4: Dat lich huan luyen vien
-void chucNangDatLichHLV(PhongGym& gym) {
-    cout << "Danh sach HLV:\n";
-    gym.hlv().hienThiTatCa();
-
-    string idUser = docChuoi(12,"Ma hoi vien (IDUSER): ");
-    string idHLV = docChuoi(12,"Ma HLV (IDHLV): ");
-
-    Ngay ngay;
-    // nhapNgay tu bao loi neu sai dinh dang hoac ngay khong ton tai (vd 30/02)
-    if (!nhapNgay(cin, cout, "Ngay tap (dd/mm/yyyy): ", ngay)) {
-        cout << "Loi: ngay tap khong hop le, khong dat lich.\n";
-        return;
-    }
-
-    string loi = gym.datLichHLV(idUser, idHLV, ngay);
-    if (loi.empty()) cout << "Dat lich thanh cong.\n";
-    else cout << "Loi: " << loi << "\n";
 }
 
 // Menu 6: Hoi vien sap het han (3 ngay)
