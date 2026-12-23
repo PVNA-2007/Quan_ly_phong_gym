@@ -197,7 +197,7 @@ std::string HoiVienThanThiet::loaiHoiVien() const {
 }
 
 std::string HoiVienThanThiet::quyenLoi() const {
-    return "Huong quyen loi hoi vien thuong va uu dai danh cho hoi vien than thiet.";
+    return "Huong quyen loi hoi vien thuong va duoc giam 5% moi lan mua goi.";
 }
 
 void HoiVienThanThiet::hienThi(std::ostream& out) const {
@@ -212,11 +212,11 @@ std::unique_ptr<HoiVien> taoHoiVien(
 
     int thoiGianThamGia = ngayBatDau.soThangTronDen(ngayDangKy);
     if (thoiGianThamGia >= 12) {
-        return std::make_unique<HoiVienThanThiet>(
-            ma, ten, sdt, goi, ngayBatDau, ngayDangKy, ngayHetHan);
+        return std::unique_ptr<HoiVien>(new HoiVienThanThiet(
+            ma, ten, sdt, goi, ngayBatDau, ngayDangKy, ngayHetHan));
     }
-    return std::make_unique<HoiVienThuong>(
-        ma, ten, sdt, goi, ngayBatDau, ngayDangKy, ngayHetHan);
+    return std::unique_ptr<HoiVien>(new HoiVienThuong(
+            ma, ten, sdt, goi, ngayBatDau, ngayDangKy, ngayHetHan));
 }
 
 static std::string docChuoiKhongRong(std::istream& in, std::ostream& out,
@@ -252,6 +252,11 @@ bool dangKyHoiVien(std::vector<std::unique_ptr<HoiVien>>& danhSach,
     std::string ma = docChuoiKhongRong(in, out, "Nhap ma hoi vien: ");
     if (ma.empty()) return false;
 
+    if (ma.size() > 20) {   // cac chuc nang khac chi nhan ma toi da 20 ky tu
+        out << "Ma hoi vien toi da 20 ky tu.\n";
+        return false;
+    }
+
     for (const auto& hv : danhSach) {
         if (hv && hv->getMaHoiVien() == ma) {
             out << "Ma hoi vien da ton tai. Khong the dang ky trung ma.\n";
@@ -262,20 +267,17 @@ bool dangKyHoiVien(std::vector<std::unique_ptr<HoiVien>>& danhSach,
     std::string ten = docChuoiKhongRong(in, out, "Nhap ho ten: ");
     if (ten.empty()) return false;
 
-    std::string sdt = docChuoiKhongRong(in, out, "Nhap so dien thoai: ");
-    if (sdt.empty()) return false;
-
-    Ngay ngayBatDau;
-    if (!nhapNgay(in, out,
-                  "Nhap ngay bat dau tham gia (dd/mm/yyyy): ",
-                  ngayBatDau)) {
-        return false;
+    std::string sdt;
+    while (true) {   // so dien thoai: chi gom chu so, dai 9..11
+        sdt = docChuoiKhongRong(in, out, "Nhap so dien thoai: ");
+        if (sdt.empty()) return false;
+        if (sdt.size() >= 9 && sdt.size() <= 11 &&
+            sdt.find_first_not_of("0123456789") == std::string::npos) break;
+        out << "So dien thoai khong hop le (9-11 chu so), nhap lai.\n";
     }
 
-    if (ngayBatDau > ngayHienTai) {
-        out << "Ngay bat dau khong duoc sau ngay dang ky/hien tai.\n";
-        return false;
-    }
+    // hoi vien moi: ngay bat dau tham gia la ngay dang ky
+    const Ngay ngayBatDau = ngayHienTai;
 
     Ngay ngayHetHan = ngayHienTai.congThang(soThangGoi);
     std::unique_ptr<HoiVien> hoiVien = taoHoiVien(
