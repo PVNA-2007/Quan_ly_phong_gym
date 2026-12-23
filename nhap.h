@@ -12,7 +12,8 @@ namespace nhap {
     // Phiên bản 1: Đọc số không giới hạn khoảng
     template <typename T>
     T docSo(const std::string& thongBao = "") {
-        static_assert(std::is_arithmetic_v<T> && !std::is_same_v<T, bool> && !std::is_same_v<T, char>,
+        static_assert(std::is_arithmetic<T>::value && !std::is_same<T, bool>::value
+                      && !std::is_same<T, char>::value,
                       "docSo<T> chi ho tro cac kieu so nguyen hoac so thuc!");
 
         std::string dong;
