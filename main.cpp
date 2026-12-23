@@ -7,13 +7,13 @@
 #include <vector>
 #include "PhongGym.h"
 #include "QuyTacGiamGia.h"
+#include "GoiFactory.h"
 #include "nhap.h"
 using namespace std;
 
 namespace {
 
-const int LOAI_THEO_BUOI = 4;
-const int SO_THANG_GOI_BUOI = 3;   // hạn dùng của gói theo buổi
+const int LOAI_THEO_BUOI = GoiFactory::THEO_BUOI;
 
 struct GiaoDich {
     Ngay ngay;
@@ -23,8 +23,9 @@ struct GiaoDich {
 
 struct ThongTinGoi {
     unique_ptr<GoiTap> goi;   // gói hiện tại (giữ mã giới thiệu, là sinh viên)
-    QuyTacGiamGia uuDai;      // ưu đãi chưa dùng
+    int tienThuong = 0;       // ưu đãi giới thiệu chưa dùng
     int soBuoiConLai = 0;     // chỉ dùng cho gói theo buổi
+    Ngay ngayTruBuoi;          // ngày gần nhất đã trừ buổi (mặc định 01/01/2000)
 };
 
 struct UngDung {
@@ -54,27 +55,11 @@ string docMaHV() {
     return ma;
 }
 
-unique_ptr<GoiTap> taoGoi(int loai, const string& id, const string& ten,
-                          const string& maGT, const Ngay& ngay, bool sv, int soBuoi) {
-    switch (loai) {
-        case 1:  return make_unique<GoiThang>(id, ten, maGT, ngay, sv);
-        case 2:  return make_unique<GoiNam>(id, ten, maGT, ngay, sv);
-        case 3:  return make_unique<GoiNamVIP>(id, ten, maGT, ngay, sv);
-        default: return make_unique<GoiTheoBuoi>(id, ten, maGT, ngay, soBuoi, sv);
-    }
-}
-
-int soThang(int loai) {
-    if (loai == 1) return 1;
-    if (loai == LOAI_THEO_BUOI) return SO_THANG_GOI_BUOI;
-    return 12;
-}
-
 // Trả về 0 nếu người dùng muốn quay lại
 int chonGoi(const Ngay& homNay, int& soBuoi) {
     cout << "\n";
     for (int i = 1; i <= 4; ++i) {
-        auto g = taoGoi(i, "", "", "", homNay, false, 1);
+        auto g = GoiFactory::tao(i, "", "", "", homNay);
         cout << i << ". " << left << setw(16) << g->tenGoi() << g->giaGoi()
              << (i == LOAI_THEO_BUOI ? " VND/buoi" : " VND") << "\n";
     }
@@ -86,14 +71,32 @@ int chonGoi(const Ngay& homNay, int& soBuoi) {
     return loai;
 }
 
-// Trừ ưu đãi, thu tiền và ghi giao dịch
-void thanhToan(UngDung& ud, const string& ma, const string& loai, const Ngay& ngay) {
+// Áp dụng các quy tắc giảm giá, thu tiền và ghi giao dịch
+void thanhToan(UngDung& ud, const string& ma, bool laDangKy, int soNgayConHan,
+               const Ngay& ngay) {
     ThongTinGoi& t = ud.goiCua[ma];
     int giaGoc = t.goi->giaGoi();
-    int thanhTien = t.uuDai.apDung(giaGoc);
-    ud.giaoDich.push_back({ngay, ma, loai, t.goi->tenGoi(), thanhTien});
-    cout << "Gia goc: " << giaGoc << " | Giam: " << giaGoc - thanhTien
-         << " | Phai tra: " << thanhTien << " VND\n";
+    bool thanThiet = dynamic_cast<const HoiVienThanThiet*>(ud.gym.timHoiVien(ma)) != nullptr;
+    NguCanhGia nc = {t.goi.get(), laDangKy, soNgayConHan, t.tienThuong, thanThiet};
+
+    vector<unique_ptr<QuyTacGiamGia>> quyTac;
+    quyTac.emplace_back(new GiamGiaHanSom());
+    quyTac.emplace_back(new GiamSinhVien());
+    quyTac.emplace_back(new GiamThanThiet());
+    quyTac.emplace_back(new GiamGioiThieu());
+
+    cout << "Gia goc: " << giaGoc << " VND\n";
+    int tongGiam = 0;
+    for (const auto& q : quyTac) {   // đa hình: mỗi quy tắc tự tính
+        int giam = q->tinhGiam(nc);
+        if (giam > 0) cout << "  - " << q->ten() << ": " << giam << " VND\n";
+        tongGiam += giam;
+    }
+    // phần ưu đãi dùng chưa hết được để dành cho lần sau
+    t.tienThuong = tongGiam > giaGoc ? tongGiam - giaGoc : 0;
+    int thanhTien = tongGiam > giaGoc ? 0 : giaGoc - tongGiam;
+    ud.giaoDich.push_back({ngay, ma, laDangKy ? "Dang ky" : "Gia han", t.goi->tenGoi(), thanhTien});
+    cout << "Phai tra: " << thanhTien << " VND\n";
 }
 
 // ---------- CÁC CHỨC NĂNG ----------
@@ -110,22 +113,21 @@ void chucNangDangKy(UngDung& ud, const Ngay& homNay) {
         maGT.clear();
     }
 
-    string tenGoi = taoGoi(loai, "", "", "", homNay, false, 1)->tenGoi();
-    if (!dangKyHoiVien(dsHoiVienSua(ud.gym), cin, cout, homNay, tenGoi, soThang(loai)))
+    string tenGoi = GoiFactory::tao(loai, "", "", "", homNay)->tenGoi();
+    if (!dangKyHoiVien(dsHoiVienSua(ud.gym), cin, cout, homNay, tenGoi, GoiFactory::soThang(loai)))
         return;
 
     const HoiVien& hv = *ud.gym.dsHoiVien().back();
     string ma = hv.getMaHoiVien();
     ThongTinGoi& t = ud.goiCua[ma];
-    t.goi = taoGoi(loai, ma, hv.getHoTen(), maGT, homNay, sinhVien, soBuoi);
+    t.goi = GoiFactory::tao(loai, ma, hv.getHoTen(), maGT, homNay, sinhVien, soBuoi);
     t.soBuoiConLai = (loai == LOAI_THEO_BUOI) ? soBuoi : 0;
-    t.uuDai.uuDaiSinhVien(*t.goi);   // ưu đãi sinh viên: một lần khi đăng ký
-    thanhToan(ud, ma, "Dang ky", homNay);
+    t.goi->xuat();   // đa hình: thông tin và quyền lợi của gói
+    thanhToan(ud, ma, true, -1, homNay);
 
     if (!maGT.empty()) {
-        // Chỉ đếm hội viên mới nên người giới thiệu được cộng đúng một lần
-        ud.goiCua[maGT].uuDai.congUuDaiGioiThieu(maGT, {t.goi.get()});
-        cout << maGT << " duoc cong " << QuyTacGiamGia::UU_DAI_GIOI_THIEU
+        ud.goiCua[maGT].tienThuong += GiamGioiThieu::THUONG_MOI_NGUOI;
+        cout << maGT << " duoc cong " << GiamGioiThieu::THUONG_MOI_NGUOI
              << " VND uu dai, se tru khi gia han.\n";
     }
 }
@@ -153,23 +155,26 @@ void chucNangGiaHan(UngDung& ud, const Ngay& homNay) {
 
     bool cuTheoBuoi = cu.getTenGoi() == "Goi Theo Buoi";
     bool conDung = cu.getNgayHetHan() >= homNay && (!cuTheoBuoi || t.soBuoiConLai > 0);
-    if (conDung && cuTheoBuoi != (loai == LOAI_THEO_BUOI)) {
-        cout << "Goi cu con hieu luc, chua the doi giua goi theo buoi va goi theo thoi gian.\n";
+    // còn hạn mà đổi loại gói sẽ làm sai quyền lợi của thời gian đã trả tiền
+    if (conDung && GoiFactory::tao(loai, "", "", "", homNay)->tenGoi() != cu.getTenGoi()) {
+        cout << "Goi cu con hieu luc, chi duoc gia han cung loai goi.\n";
         return;
     }
 
     Ngay moc = conDung ? cu.getNgayHetHan() : homNay;   // còn hạn thì cộng nối tiếp
     int buoiCu = conDung ? t.soBuoiConLai : 0;
+    int soNgayConHan = conDung ? soNgayConLai(homNay, cu.getNgayHetHan()) : -1;
     string maGT = t.goi->getMaGioiThieu();
     bool sinhVien = t.goi->getLaSinhVien();
-    t.goi = taoGoi(loai, ma, cu.getHoTen(), maGT, homNay, sinhVien, soBuoi);
+    t.goi = GoiFactory::tao(loai, ma, cu.getHoTen(), maGT, homNay, sinhVien, soBuoi);
     t.soBuoiConLai = (loai == LOAI_THEO_BUOI) ? buoiCu + soBuoi : 0;
 
     // taoHoiVien tự xét lại hạng thường / thân thiết
     auto moi = taoHoiVien(ma, cu.getHoTen(), cu.getSoDienThoai(), t.goi->tenGoi(),
-                          cu.getNgayBatDau(), homNay, moc.congThang(soThang(loai)));
+                          cu.getNgayBatDau(), homNay, moc.congThang(GoiFactory::soThang(loai)));
     *o = move(moi);   // từ đây không dùng biến cu nữa
-    thanhToan(ud, ma, "Gia han", homNay);
+    t.goi->xuat();
+    thanhToan(ud, ma, false, soNgayConHan, homNay);
     cout << "Han moi: " << (*o)->getNgayHetHan().toString()
          << " | " << (*o)->loaiHoiVien() << "\n";
 }
@@ -188,17 +193,31 @@ void chucNangVaoCong(UngDung& ud, const Ngay& homNay) {
              << ". Vui long gia han.\n";
         return;
     }
+    const char* const dsDichVu[] = {DichVu::PHONG_TAP, DichVu::CARDIO, DichVu::TA,
+                                    DichVu::XONG_HOI, DichVu::HLV, DichVu::TU_DO};
+    for (int i = 0; i < 6; ++i) cout << i + 1 << ". " << dsDichVu[i] << "\n";
+    cout << "0. Quay lai\n";
+    int chon = nhap::docSo<int>(0, 6, "Chon dich vu muon dung: ");
+    if (chon == 0) return;
+    const char* dichVu = dsDichVu[chon - 1];
+    if (!ud.goiCua[ma].goi->choPhepDungDichVu(dichVu)) {
+        cout << "TU CHOI: " << hv->getTenGoi() << " khong duoc dung dich vu " << dichVu << ".\n";
+        return;
+    }
     if (hv->getTenGoi() == "Goi Theo Buoi") {
-        int& con = ud.goiCua[ma].soBuoiConLai;
-        if (con <= 0) {
-            cout << "TU CHOI: da het so buoi. Vui long gia han.\n";
-            return;
+        ThongTinGoi& t = ud.goiCua[ma];
+        if (t.ngayTruBuoi != homNay) {   // mỗi ngày chỉ trừ một buổi
+            if (t.soBuoiConLai <= 0) {
+                cout << "TU CHOI: da het so buoi. Vui long gia han.\n";
+                return;
+            }
+            --t.soBuoiConLai;
+            t.ngayTruBuoi = homNay;
         }
-        --con;   // mỗi lượt vào cổng trừ một buổi
-        cout << "So buoi con lai: " << con << "\n";
+        cout << "So buoi con lai: " << t.soBuoiConLai << "\n";
     }
     cout << "MOI VAO: " << hv->getHoTen() << " (" << hv->getTenGoi() << "), han con "
-         << soNgayConLai(homNay, hv->getNgayHetHan()) << " ngay.\n";
+         << soNgayConLai(homNay, hv->getNgayHetHan()) << " ngay. Dich vu: " << dichVu << ".\n";
 }
 
 void chucNangBaoCaoDoanhThu(const UngDung& ud) {
@@ -246,7 +265,7 @@ void chucNangDatLich(UngDung& ud, const Ngay& homNay) {
 void khoiTao(UngDung& ud, const Ngay& homNay) {
     // Khai báo các loại gói để PhongGym tra quyền dùng HLV
     for (int i = 1; i <= 4; ++i) {
-        auto g = taoGoi(i, "", "", "", homNay, false, 1);
+        auto g = GoiFactory::tao(i, "", "", "", homNay);
         string ten = g->tenGoi();
         ud.gym.themGoi(ten, move(g));
     }
@@ -257,15 +276,16 @@ void khoiTao(UngDung& ud, const Ngay& homNay) {
 
 // Dữ liệu mẫu để thử (không tính vào doanh thu), có thể xoá
 void napHoiVienMau(UngDung& ud, const Ngay& homNay) {
-    auto them = [&](const string& ma, const string& ten, int loai, const Ngay& hetHan) {
-        auto g = taoGoi(loai, ma, ten, "", homNay, false, 1);
-        Ngay batDau = homNay.congThang(-1);
+    auto them = [&](const string& ma, const string& ten, int loai, const Ngay& hetHan, int soThangDaThamGia) {
+        auto g = GoiFactory::tao(loai, ma, ten, "", homNay, false, 1);
+        Ngay batDau = homNay.congThang(-soThangDaThamGia);
         ud.gym.themHoiVien(taoHoiVien(ma, ten, "0900000000", g->tenGoi(),
-                                      batDau, batDau, hetHan));
+                                      batDau, homNay, hetHan));
         ud.goiCua[ma].goi = move(g);
     };
-    them("HV01", "Nguyen Van A", 3, homNay.congThang(11));
-    them("HV02", "Tran Thi B", 1, homNay.congNgay(2));
+    them("HV01", "Nguyen Van A", 3, homNay.congThang(11), 1);
+    them("HV02", "Tran Thi B", 1, homNay.congNgay(2), 1);
+    them("HV10", "Pham Van C", 2, homNay.congThang(2), 24);   // hoi vien than thiet
 }
 
 void hienThiMenu() {
